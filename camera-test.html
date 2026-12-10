@@ -1,0 +1,603 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDR データ収集テスト</title>
+
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 20px;
+      background: #f5f5f5;
+      color: #222;
+    }
+
+    h1 {
+      font-size: 22px;
+    }
+
+    video {
+      width: 100%;
+      max-width: 500px;
+      background: black;
+      border-radius: 10px;
+      display: block;
+      margin: 15px 0;
+    }
+
+    button {
+      width: 100%;
+      max-width: 500px;
+      padding: 15px;
+      margin: 7px 0;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: white;
+    }
+
+    button:disabled {
+      background: #aaa;
+    }
+
+    #stopButton {
+      background: #dc2626;
+    }
+
+    #status {
+      background: white;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 15px 0;
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
+
+    #downloads a {
+      display: block;
+      margin: 12px 0;
+      padding: 12px;
+      background: white;
+      border-radius: 8px;
+      color: #2563eb;
+      overflow-wrap: anywhere;
+    }
+
+    .note {
+      font-size: 13px;
+      color: #555;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>PDR データ収集テスト</h1>
+
+  <p>
+    カメラ映像・加速度・ジャイロを記録するためのページです。
+  </p>
+
+  <video id="camera" autoplay muted playsinline></video>
+
+  <button id="prepareButton">
+    ① カメラ・センサーを準備
+  </button>
+
+  <button id="startButton" disabled>
+    ② 記録開始
+  </button>
+
+  <button id="stopButton" disabled>
+    ③ 記録終了
+  </button>
+
+  <div id="status">準備待ちです。</div>
+
+  <h3>保存ファイル</h3>
+  <div id="downloads">
+    まだ記録データはありません。
+  </div>
+
+  <p class="note">
+    ※ iPhoneのSafariでHTTPS接続して使用してください。<br>
+    ※ 記録中はSafariを閉じたり、画面をロックしたりしないでください。<br>
+    ※ カメラ映像とセンサーの時刻を記録しますが、完全な同期を保証するものではありません。
+  </p>
+
+<script>
+  // -----------------------------
+  // HTML要素
+  // -----------------------------
+
+  const video = document.getElementById("camera");
+  const statusBox = document.getElementById("status");
+
+  const prepareButton = document.getElementById("prepareButton");
+  const startButton = document.getElementById("startButton");
+  const stopButton = document.getElementById("stopButton");
+
+  const downloads = document.getElementById("downloads");
+
+
+  // -----------------------------
+  // データ保存用の変数
+  // -----------------------------
+
+  let stream = null;
+  let recorder = null;
+
+  let videoChunks = [];
+  let sensorRows = [];
+  let frameRows = [];
+
+  let recording = false;
+  let sessionStart = null;
+
+  let videoMimeType = "";
+
+  let frameCallbackId = null;
+  let lastVideoFrameTime = null;
+
+  let sensorCount = 0;
+
+  let motionPermissionGranted = false;
+  let orientationPermissionGranted = false;
+
+
+  // -----------------------------
+  // ステータス表示
+  // -----------------------------
+
+  function showStatus(message) {
+    statusBox.textContent = message;
+  }
+
+
+  // -----------------------------
+  // センサーの許可を取得
+  // -----------------------------
+
+  async function requestSensorPermission() {
+
+    // 加速度・ジャイロの許可
+    if (
+      typeof DeviceMotionEvent !== "undefined" &&
+      typeof DeviceMotionEvent.requestPermission === "function"
+    ) {
+      const result = await DeviceMotionEvent.requestPermission();
+
+      if (result !== "granted") {
+        throw new Error("加速度・ジャイロの使用が許可されませんでした。");
+      }
+    }
+
+    motionPermissionGranted = true;
+
+
+    // 端末の向きの許可
+    if (
+      typeof DeviceOrientationEvent !== "undefined" &&
+      typeof DeviceOrientationEvent.requestPermission === "function"
+    ) {
+      try {
+        const result = await DeviceOrientationEvent.requestPermission();
+        orientationPermissionGranted = result === "granted";
+      } catch (error) {
+        orientationPermissionGranted = false;
+      }
+    } else {
+      orientationPermissionGranted = true;
+    }
+  }
+
+
+  // -----------------------------
+  // カメラとセンサーの準備
+  // -----------------------------
+
+  prepareButton.addEventListener("click", async () => {
+
+    try {
+      prepareButton.disabled = true;
+
+      showStatus("カメラとセンサーを準備しています...");
+
+      // センサーの許可
+      await requestSensorPermission();
+
+      // 背面カメラを起動
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30 }
+        },
+        audio: false
+      });
+
+      video.srcObject = stream;
+
+      await video.play();
+
+      if (!window.MediaRecorder) {
+        throw new Error("このブラウザはMediaRecorderに対応していません。");
+      }
+
+      // Safariが対応している動画形式を選択
+      const mimeTypes = [
+        "video/mp4;codecs=avc1",
+        "video/mp4",
+        "video/webm;codecs=vp8",
+        "video/webm"
+      ];
+
+      videoMimeType = "";
+
+      for (const type of mimeTypes) {
+        if (MediaRecorder.isTypeSupported(type)) {
+          videoMimeType = type;
+          break;
+        }
+      }
+
+      if (!videoMimeType) {
+        throw new Error("対応する動画記録形式が見つかりません。");
+      }
+
+      startButton.disabled = false;
+
+      showStatus(
+        "準備完了！\n" +
+        "カメラ：起動済み\n" +
+        "加速度・ジャイロ：許可済み\n" +
+        "端末の向き：" +
+        (orientationPermissionGranted ? "許可済み" : "取得できない可能性があります") +
+        "\n動画形式：" + videoMimeType
+      );
+
+    } catch (error) {
+
+      console.error(error);
+
+      showStatus("準備に失敗しました。\n" + error.message);
+
+      prepareButton.disabled = false;
+    }
+  });
+
+
+  // -----------------------------
+  // センサーデータをCSVに記録
+  // -----------------------------
+
+  function handleMotion(event) {
+
+    if (!recording) return;
+
+    const now = performance.now();
+    const t = now - sessionStart;
+
+    const acc = event.accelerationIncludingGravity;
+    const accWithoutGravity = event.acceleration;
+    const gyro = event.rotationRate;
+
+    sensorRows.push([
+      t,
+      acc ? acc.x : null,
+      acc ? acc.y : null,
+      acc ? acc.z : null,
+
+      accWithoutGravity ? accWithoutGravity.x : null,
+      accWithoutGravity ? accWithoutGravity.y : null,
+      accWithoutGravity ? accWithoutGravity.z : null,
+
+      gyro ? gyro.alpha : null,
+      gyro ? gyro.beta : null,
+      gyro ? gyro.gamma : null,
+
+      null,
+      null,
+      null
+    ]);
+
+    sensorCount++;
+  }
+
+
+  // -----------------------------
+  // 端末の向きを記録
+  // -----------------------------
+
+  function handleOrientation(event) {
+
+    if (!recording) return;
+
+    const now = performance.now();
+    const t = now - sessionStart;
+
+    sensorRows.push([
+      t,
+      null, null, null,
+      null, null, null,
+      null, null, null,
+
+      event.alpha,
+      event.beta,
+      event.gamma,
+      event.webkitCompassHeading ?? null
+    ]);
+  }
+
+
+  // -----------------------------
+  // 動画フレームの時刻を記録
+  // -----------------------------
+
+  function recordVideoFrame(now, metadata) {
+
+    if (!recording) return;
+
+    const t = now - sessionStart;
+
+    frameRows.push([
+      t,
+      metadata.mediaTime,
+      metadata.presentedFrames
+    ]);
+
+    lastVideoFrameTime = metadata.mediaTime;
+
+    frameCallbackId =
+      video.requestVideoFrameCallback(recordVideoFrame);
+  }
+
+
+  // -----------------------------
+  // 記録開始
+  // -----------------------------
+
+  startButton.addEventListener("click", () => {
+
+    try {
+
+      videoChunks = [];
+      sensorRows = [];
+      frameRows = [];
+
+      sensorCount = 0;
+      lastVideoFrameTime = null;
+
+      sessionStart = performance.now();
+
+      recorder = new MediaRecorder(stream, {
+        mimeType: videoMimeType
+      });
+
+      recorder.ondataavailable = (event) => {
+
+        if (event.data && event.data.size > 0) {
+          videoChunks.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        saveFiles();
+      };
+
+      // センサー取得開始
+      window.addEventListener("devicemotion", handleMotion);
+
+      if (orientationPermissionGranted) {
+        window.addEventListener(
+          "deviceorientation",
+          handleOrientation
+        );
+      }
+
+      // 動画記録開始
+      recorder.start(1000);
+
+      recording = true;
+
+      // 動画フレームの時刻記録
+      if (typeof video.requestVideoFrameCallback === "function") {
+
+        frameCallbackId =
+          video.requestVideoFrameCallback(recordVideoFrame);
+
+      }
+
+      startButton.disabled = true;
+      stopButton.disabled = false;
+      prepareButton.disabled = true;
+
+      showStatus("記録中です。\nセンサー取得数：" + sensorCount);
+
+      const updateStatus = () => {
+
+        if (!recording) return;
+
+        showStatus(
+          "記録中です。\n" +
+          "経過時間：" +
+          ((performance.now() - sessionStart) / 1000).toFixed(1) +
+          " 秒\n" +
+          "センサー取得数：" + sensorCount +
+          "\n動画形式：" + videoMimeType
+        );
+
+        requestAnimationFrame(updateStatus);
+      };
+
+      requestAnimationFrame(updateStatus);
+
+    } catch (error) {
+
+      console.error(error);
+
+      showStatus("記録開始に失敗しました。\n" + error.message);
+    }
+  });
+
+
+  // -----------------------------
+  // 記録終了
+  // -----------------------------
+
+  stopButton.addEventListener("click", () => {
+
+    if (!recording) return;
+
+    recording = false;
+
+    window.removeEventListener("devicemotion", handleMotion);
+    window.removeEventListener(
+      "deviceorientation",
+      handleOrientation
+    );
+
+    if (
+      frameCallbackId !== null &&
+      typeof video.cancelVideoFrameCallback === "function"
+    ) {
+      video.cancelVideoFrameCallback(frameCallbackId);
+    }
+
+    stopButton.disabled = true;
+
+    showStatus("記録を終了しています。ファイルを作成中です...");
+
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+    }
+  });
+
+
+  // -----------------------------
+  // CSV作成
+  // -----------------------------
+
+  function makeCSV(rows, header) {
+
+    const allRows = [header, ...rows];
+
+    return allRows.map(row => {
+
+      return row.map(value => {
+
+        if (value === null || value === undefined) {
+          return "";
+        }
+
+        return String(value);
+
+      }).join(",");
+
+    }).join("\r\n");
+  }
+
+
+  // -----------------------------
+  // 保存用リンクを作成
+  // -----------------------------
+
+  function addDownloadLink(blob, filename) {
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = filename;
+    link.textContent = "保存：" + filename;
+
+    downloads.appendChild(link);
+  }
+
+
+  // -----------------------------
+  // 動画とCSVを保存
+  // -----------------------------
+
+  function saveFiles() {
+
+    const extension =
+      videoMimeType.includes("mp4") ? "mp4" : "webm";
+
+    const videoBlob = new Blob(videoChunks, {
+      type: videoMimeType
+    });
+
+    const sensorCSV = makeCSV(
+      sensorRows,
+      [
+        "t_ms",
+        "accGravityX",
+        "accGravityY",
+        "accGravityZ",
+        "accX",
+        "accY",
+        "accZ",
+        "gyroAlpha",
+        "gyroBeta",
+        "gyroGamma",
+        "orientationAlpha",
+        "orientationBeta",
+        "orientationGamma",
+        "compassHeading"
+      ]
+    );
+
+    const frameCSV = makeCSV(
+      frameRows,
+      [
+        "callback_t_ms",
+        "mediaTime_s",
+        "presentedFrames"
+      ]
+    );
+
+    downloads.innerHTML = "";
+
+    addDownloadLink(
+      videoBlob,
+      "video." + extension
+    );
+
+    addDownloadLink(
+      new Blob(["\uFEFF" + sensorCSV], {
+        type: "text/csv;charset=utf-8"
+      }),
+      "sensor.csv"
+    );
+
+    addDownloadLink(
+      new Blob(["\uFEFF" + frameCSV], {
+        type: "text/csv;charset=utf-8"
+      }),
+      "frames.csv"
+    );
+
+    showStatus(
+      "記録終了！\n" +
+      "センサー記録数：" + sensorCount + "\n" +
+      "動画フレーム記録数：" + frameRows.length + "\n" +
+      "動画サイズ：" +
+      (videoBlob.size / 1024 / 1024).toFixed(2) +
+      " MB\n\n" +
+      "下のリンクをタップして3つのファイルを保存してください。"
+    );
+
+    startButton.disabled = false;
+  }
+
+</script>
+
+</body>
+</html>
