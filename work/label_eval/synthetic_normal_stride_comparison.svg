@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520">
+<rect width="100%" height="100%" fill="white"/>
+<text x="500.0" y="28" text-anchor="middle" font-size="20" font-family="sans-serif">Estimated vs measured step length</text>
+<line x1="80" y1="450.0" x2="975" y2="450.0" stroke="#ddd"/>
+<text x="72" y="454.0" text-anchor="end" font-size="12" font-family="sans-serif">0.59</text>
+<line x1="80" y1="371.0" x2="975" y2="371.0" stroke="#ddd"/>
+<text x="72" y="375.0" text-anchor="end" font-size="12" font-family="sans-serif">0.61</text>
+<line x1="80" y1="292.0" x2="975" y2="292.0" stroke="#ddd"/>
+<text x="72" y="296.0" text-anchor="end" font-size="12" font-family="sans-serif">0.62</text>
+<line x1="80" y1="213.0" x2="975" y2="213.0" stroke="#ddd"/>
+<text x="72" y="217.0" text-anchor="end" font-size="12" font-family="sans-serif">0.63</text>
+<line x1="80" y1="134.0" x2="975" y2="134.0" stroke="#ddd"/>
+<text x="72" y="138.0" text-anchor="end" font-size="12" font-family="sans-serif">0.65</text>
+<line x1="80" y1="55.0" x2="975" y2="55.0" stroke="#ddd"/>
+<text x="72" y="59.0" text-anchor="end" font-size="12" font-family="sans-serif">0.66</text>
+<line x1="80" y1="55" x2="80" y2="450" stroke="#333"/>
+<line x1="80" y1="450" x2="975" y2="450" stroke="#333"/>
+<text x="500.0" y="502" text-anchor="middle" font-size="14" font-family="sans-serif">Step index</text>
+<text x="18" y="260.0" transform="rotate(-90 18 260.0)" text-anchor="middle" font-size="14" font-family="sans-serif">Length (m)</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="80.0,162.7 118.9,125.5 157.8,159.7 196.7,186.6 235.7,109.7 274.6,150.7 313.5,171.6 352.4,143.6 391.3,82.2 430.2,146.6 469.1,175.0 508.0,90.0 547.0,103.8 585.9,142.6 624.8,92.5 663.7,179.1 702.6,160.3 741.5,148.9 780.4,115.0 819.3,138.4 858.3,99.8 897.2,136.5 936.1,164.4 975.0,186.5"/>
+<line x1="770" y1="42" x2="792" y2="42" stroke="#2563eb" stroke-width="3"/>
+<text x="798" y="46" font-size="12" font-family="sans-serif">A_current_fixed</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="80.0,373.3 118.9,369.1 157.8,368.5 196.7,422.8 235.7,374.2 274.6,389.3 313.5,372.9 352.4,378.6 391.3,382.3 430.2,383.1 469.1,361.1 508.0,362.7 547.0,361.3 585.9,339.0 624.8,316.4 663.7,401.3 702.6,334.8 741.5,361.9 780.4,366.1 819.3,348.7 858.3,368.3 897.2,349.4 936.1,371.2 975.0,388.6"/>
+<line x1="770" y1="60" x2="792" y2="60" stroke="#dc2626" stroke-width="3"/>
+<text x="798" y="64" font-size="12" font-family="sans-serif">D_adaptive_PV</text>
+<polyline fill="none" stroke="#16a34a" stroke-width="2" points="80.0,373.3 118.9,369.1 157.8,368.5 196.7,422.8 235.7,374.2 274.6,389.3 313.5,372.9 352.4,378.6 391.3,382.3 430.2,383.1 469.1,361.1 508.0,362.7 547.0,361.3 585.9,339.0 624.8,316.4 663.7,401.3 702.6,334.8 741.5,361.9 780.4,366.1 819.3,348.7 858.3,368.3 897.2,349.4 936.1,371.2 975.0,388.6"/>
+<line x1="770" y1="78" x2="792" y2="78" stroke="#16a34a" stroke-width="3"/>
+<text x="798" y="82" font-size="12" font-family="sans-serif">E_adaptive_PV_stride</text>
+<polyline fill="none" stroke="#9333ea" stroke-width="2" points="80.0,300.2 118.9,300.2 157.8,300.2 196.7,300.2 235.7,300.2 274.6,300.2 313.5,300.2 352.4,300.2 391.3,300.2 430.2,300.2 469.1,300.2 508.0,300.2 547.0,300.2 585.9,300.2 624.8,300.2 663.7,300.2 702.6,300.2 741.5,300.2 780.4,300.2 819.3,300.2 858.3,300.2 897.2,300.2 936.1,300.2 975.0,300.2"/>
+<line x1="770" y1="96" x2="792" y2="96" stroke="#9333ea" stroke-width="3"/>
+<text x="798" y="100" font-size="12" font-family="sans-serif">measured</text>
+</svg>

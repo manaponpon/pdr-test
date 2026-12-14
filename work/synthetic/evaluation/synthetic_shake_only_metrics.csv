@@ -1,0 +1,6 @@
+﻿detected_steps,gt_steps,TP,FP,FN,precision,recall,F1,false_steps_per_min,estimated_distance_m,ground_truth_distance_m,distance_abs_error_m,distance_relative_error_pct,step_length_MAE_m,step_length_RMSE_m,n_step_lengths_compared,file,method,data_source,height_cm,phone_posture
+52,0,0,52,0,0.0,0.0,0,104.0,36.15414170628973,0.0,36.15414170628973,,,,0,synthetic_shake_only.csv,A_current_fixed,synthetic,165,chest_front_two_hand
+52,0,0,52,0,0.0,0.0,0,104.0,34.05965281437044,0.0,34.05965281437044,,,,0,synthetic_shake_only.csv,B_filtered_fixed,synthetic,165,chest_front_two_hand
+50,0,0,50,0,0.0,0.0,0,100.0,33.21884345748899,0.0,33.21884345748899,,,,0,synthetic_shake_only.csv,C_peak_valley,synthetic,165,chest_front_two_hand
+50,0,0,50,0,0.0,0.0,0,100.0,33.21884345748899,0.0,33.21884345748899,,,,0,synthetic_shake_only.csv,D_adaptive_PV,synthetic,165,chest_front_two_hand
+50,0,0,50,0,0.0,0.0,0,100.0,33.21884345748899,0.0,33.21884345748899,,,,0,synthetic_shake_only.csv,E_adaptive_PV_stride,synthetic,165,chest_front_two_hand

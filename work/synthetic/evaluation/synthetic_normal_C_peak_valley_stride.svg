@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520">
+<rect width="100%" height="100%" fill="white"/>
+<text x="500.0" y="28" text-anchor="middle" font-size="20" font-family="sans-serif">Estimated vs measured step length</text>
+<line x1="80" y1="450.0" x2="975" y2="450.0" stroke="#ddd"/>
+<text x="72" y="454.0" text-anchor="end" font-size="12" font-family="sans-serif">0.50</text>
+<line x1="80" y1="371.0" x2="975" y2="371.0" stroke="#ddd"/>
+<text x="72" y="375.0" text-anchor="end" font-size="12" font-family="sans-serif">0.52</text>
+<line x1="80" y1="292.0" x2="975" y2="292.0" stroke="#ddd"/>
+<text x="72" y="296.0" text-anchor="end" font-size="12" font-family="sans-serif">0.55</text>
+<line x1="80" y1="213.0" x2="975" y2="213.0" stroke="#ddd"/>
+<text x="72" y="217.0" text-anchor="end" font-size="12" font-family="sans-serif">0.58</text>
+<line x1="80" y1="134.0" x2="975" y2="134.0" stroke="#ddd"/>
+<text x="72" y="138.0" text-anchor="end" font-size="12" font-family="sans-serif">0.60</text>
+<line x1="80" y1="55.0" x2="975" y2="55.0" stroke="#ddd"/>
+<text x="72" y="59.0" text-anchor="end" font-size="12" font-family="sans-serif">0.63</text>
+<line x1="80" y1="55" x2="80" y2="450" stroke="#333"/>
+<line x1="80" y1="450" x2="975" y2="450" stroke="#333"/>
+<text x="500.0" y="502" text-anchor="middle" font-size="14" font-family="sans-serif">Step index</text>
+<text x="18" y="260.0" transform="rotate(-90 18 260.0)" text-anchor="middle" font-size="14" font-family="sans-serif">Length (m)</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="80.0,374.6 120.7,422.8 161.4,365.5 202.0,378.2 242.7,401.2 283.4,359.2 324.1,382.9 364.8,389.7 405.5,405.5 446.1,405.5 486.8,398.7 527.5,381.4 568.2,382.7 608.9,402.1 649.5,401.8 690.2,385.6 730.9,376.9 771.6,389.2 812.3,398.2 853.0,361.8 893.6,334.3 934.3,384.0 975.0,388.6"/>
+<line x1="770" y1="42" x2="792" y2="42" stroke="#2563eb" stroke-width="3"/>
+<text x="798" y="46" font-size="12" font-family="sans-serif">estimated</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="80.0,82.2 120.7,82.2 161.4,82.2 202.0,82.2 242.7,82.2 283.4,82.2 324.1,82.2 364.8,82.2 405.5,82.2 446.1,82.2 486.8,82.2 527.5,82.2 568.2,82.2 608.9,82.2 649.5,82.2 690.2,82.2 730.9,82.2 771.6,82.2 812.3,82.2 853.0,82.2 893.6,82.2 934.3,82.2 975.0,82.2"/>
+<line x1="770" y1="60" x2="792" y2="60" stroke="#dc2626" stroke-width="3"/>
+<text x="798" y="64" font-size="12" font-family="sans-serif">measured</text>
+</svg>

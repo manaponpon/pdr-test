@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520"><rect width="100%" height="100%" fill="white"/><text x="500.0" y="28" text-anchor="middle" font-size="20" font-family="sans-serif">Estimated vs measured total distance</text>
+<line x1="85" y1="435.0" x2="975" y2="435.0" stroke="#ddd"/>
+<text x="77" y="439.0" text-anchor="end" font-size="12">0.00</text>
+<line x1="85" y1="359.0" x2="975" y2="359.0" stroke="#ddd"/>
+<text x="77" y="363.0" text-anchor="end" font-size="12">5.27</text>
+<line x1="85" y1="283.0" x2="975" y2="283.0" stroke="#ddd"/>
+<text x="77" y="287.0" text-anchor="end" font-size="12">10.55</text>
+<line x1="85" y1="207.0" x2="975" y2="207.0" stroke="#ddd"/>
+<text x="77" y="211.0" text-anchor="end" font-size="12">15.82</text>
+<line x1="85" y1="131.0" x2="975" y2="131.0" stroke="#ddd"/>
+<text x="77" y="135.0" text-anchor="end" font-size="12">21.09</text>
+<line x1="85" y1="55.0" x2="975" y2="55.0" stroke="#ddd"/>
+<text x="77" y="59.0" text-anchor="end" font-size="12">26.37</text>
+<rect x="120.6" y="104.6" width="77.1" height="330.4" fill="#4387d3"/>
+<text x="159.2" y="453" text-anchor="middle" font-size="12">A_current_fixed</text>
+<text x="159.2" y="98.6" text-anchor="middle" font-size="12">22.93</text>
+<rect x="268.9" y="119.2" width="77.1" height="315.8" fill="#4387d3"/>
+<text x="307.5" y="453" text-anchor="middle" font-size="12">B_filtered_fixed</text>
+<text x="307.5" y="113.2" text-anchor="middle" font-size="12">21.92</text>
+<rect x="417.3" y="122.2" width="77.1" height="312.8" fill="#4387d3"/>
+<text x="455.8" y="453" text-anchor="middle" font-size="12">C_peak_valley</text>
+<text x="455.8" y="116.2" text-anchor="middle" font-size="12">21.70</text>
+<rect x="565.6" y="122.2" width="77.1" height="312.8" fill="#4387d3"/>
+<text x="604.2" y="453" text-anchor="middle" font-size="12">D_adaptive_PV</text>
+<text x="604.2" y="116.2" text-anchor="middle" font-size="12">21.70</text>
+<rect x="713.9" y="122.2" width="77.1" height="312.8" fill="#4387d3"/>
+<text x="752.5" y="453" text-anchor="middle" font-size="12">E_adaptive_PV_stride</text>
+<text x="752.5" y="116.2" text-anchor="middle" font-size="12">21.70</text>
+<rect x="862.3" y="197.2" width="77.1" height="237.8" fill="#4387d3"/>
+<text x="900.8" y="453" text-anchor="middle" font-size="12">measured</text>
+<text x="900.8" y="191.2" text-anchor="middle" font-size="12">16.50</text>
+<text x="20" y="260.0" transform="rotate(-90 20 260.0)" text-anchor="middle" font-size="14">Distance (m)</text>
+</svg>

@@ -1,0 +1,11 @@
+{
+  "data_source": "SYNTHETIC_NOT_IPHONE",
+  "condition": "normal",
+  "seed": 17,
+  "sampling_hz": 50.0,
+  "height_cm": 165,
+  "phone_posture": "chest_front_two_hand",
+  "true_step_count": 25,
+  "true_distance_m": 15.5,
+  "description": "Artificial generated signal for code-path checks only; not evidence of iPhone accuracy."
+}

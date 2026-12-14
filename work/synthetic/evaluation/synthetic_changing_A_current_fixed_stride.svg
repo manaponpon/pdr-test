@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520">
+<rect width="100%" height="100%" fill="white"/>
+<text x="500.0" y="28" text-anchor="middle" font-size="20" font-family="sans-serif">Estimated vs measured step length</text>
+<line x1="80" y1="450.0" x2="975" y2="450.0" stroke="#ddd"/>
+<text x="72" y="454.0" text-anchor="end" font-size="12" font-family="sans-serif">0.22</text>
+<line x1="80" y1="371.0" x2="975" y2="371.0" stroke="#ddd"/>
+<text x="72" y="375.0" text-anchor="end" font-size="12" font-family="sans-serif">0.31</text>
+<line x1="80" y1="292.0" x2="975" y2="292.0" stroke="#ddd"/>
+<text x="72" y="296.0" text-anchor="end" font-size="12" font-family="sans-serif">0.41</text>
+<line x1="80" y1="213.0" x2="975" y2="213.0" stroke="#ddd"/>
+<text x="72" y="217.0" text-anchor="end" font-size="12" font-family="sans-serif">0.50</text>
+<line x1="80" y1="134.0" x2="975" y2="134.0" stroke="#ddd"/>
+<text x="72" y="138.0" text-anchor="end" font-size="12" font-family="sans-serif">0.60</text>
+<line x1="80" y1="55.0" x2="975" y2="55.0" stroke="#ddd"/>
+<text x="72" y="59.0" text-anchor="end" font-size="12" font-family="sans-serif">0.69</text>
+<line x1="80" y1="55" x2="80" y2="450" stroke="#333"/>
+<line x1="80" y1="450" x2="975" y2="450" stroke="#333"/>
+<text x="500.0" y="502" text-anchor="middle" font-size="14" font-family="sans-serif">Step index</text>
+<text x="18" y="260.0" transform="rotate(-90 18 260.0)" text-anchor="middle" font-size="14" font-family="sans-serif">Length (m)</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="80.0,422.8 110.9,93.0 141.7,83.6 172.6,94.4 203.4,95.7 234.3,91.5 265.2,95.5 296.0,92.4 326.9,94.9 357.8,91.9 388.6,84.8 419.5,86.2 450.3,87.3 481.2,92.2 512.1,96.7 542.9,92.0 573.8,92.3 604.7,97.8 635.5,99.6 666.4,94.9 697.2,88.4 728.1,89.2 759.0,99.4 789.8,88.0 820.7,91.7 851.6,93.1 882.4,82.2 913.3,95.3 944.1,96.0 975.0,86.5"/>
+<line x1="770" y1="42" x2="792" y2="42" stroke="#2563eb" stroke-width="3"/>
+<text x="798" y="46" font-size="12" font-family="sans-serif">estimated</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="80.0,173.5 110.9,173.5 141.7,173.5 172.6,173.5 203.4,173.5 234.3,173.5 265.2,173.5 296.0,173.5 326.9,173.5 357.8,173.5 388.6,173.5 419.5,173.5 450.3,173.5 481.2,173.5 512.1,173.5 542.9,173.5 573.8,173.5 604.7,173.5 635.5,173.5 666.4,173.5 697.2,173.5 728.1,173.5 759.0,173.5 789.8,173.5 820.7,173.5 851.6,173.5 882.4,173.5 913.3,173.5 944.1,173.5 975.0,173.5"/>
+<line x1="770" y1="60" x2="792" y2="60" stroke="#dc2626" stroke-width="3"/>
+<text x="798" y="64" font-size="12" font-family="sans-serif">measured</text>
+</svg>
