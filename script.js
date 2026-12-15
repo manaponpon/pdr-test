@@ -12,10 +12,12 @@ const CONFIG = {
     maxStepLength: 1.20,
     fallbackStepLength: 0.70,
 
-    // 歩数検出（フィルタなし）
-    stepThreshold: 10.8,
-    resetThreshold: 10.4,
-    minStepIntervalMs: 350,
+    // 歩数検出（3Hzローパスフィルタ＋ピーク・谷＋ジャイロ除外）
+    lowpassCutoffHz: 3.0,
+    minStepAmplitude: 0.45,
+    maxStepAmplitude: 8.0,
+    minStepIntervalMs: 420,
+    maxGyroDegPerSec: 35.0,
 
     // 音声案内
     wallWarningDistance: 1.0,
@@ -66,7 +68,13 @@ const state = {
     heading: 0,
 
     lastStepTime: 0,
-    stepReady: true,
+    filteredMagnitude: null,
+    lastMotionTime: 0,
+    prevFiltered: null,
+    prevPrevFiltered: null,
+    prevFilteredTime: 0,
+    currentValley: null,
+    gyroSamples: [],
 
     samples: [],
     rows: [],
@@ -269,7 +277,13 @@ function resetTrial(clearQueue = true) {
     state.heading = 0;
 
     state.lastStepTime = 0;
-    state.stepReady = true;
+    state.filteredMagnitude = null;
+    state.lastMotionTime = 0;
+    state.prevFiltered = null;
+    state.prevPrevFiltered = null;
+    state.prevFilteredTime = 0;
+    state.currentValley = null;
+    state.gyroSamples = [];
 
     state.samples = [];
     state.rows = [];
@@ -366,8 +380,44 @@ function getAccelerationMagnitude(event) {
 
 
 // ========================================
-// 11. 歩数検出（フィルタなし）
+// 11. 歩数検出（3Hzローパス＋ピーク・谷＋ジャイロ除外）
 // ========================================
+
+function getGyroMagnitude(event) {
+
+    const g = event.rotationRate;
+
+    if (
+        !g ||
+        !Number.isFinite(g.alpha) ||
+        !Number.isFinite(g.beta) ||
+        !Number.isFinite(g.gamma)
+    ) {
+        return 0;
+    }
+
+    return Math.sqrt(
+        g.alpha * g.alpha +
+        g.beta * g.beta +
+        g.gamma * g.gamma
+    );
+}
+
+function getMedianGyro(now) {
+
+    const recent = state.gyroSamples
+        .filter(s => now - s.time <= 600)
+        .map(s => s.value)
+        .sort((a, b) => a - b);
+
+    if (recent.length === 0) return 0;
+
+    const mid = Math.floor(recent.length / 2);
+
+    return recent.length % 2 === 1
+        ? recent[mid]
+        : (recent[mid - 1] + recent[mid]) / 2;
+}
 
 function handleMotion(event) {
 
@@ -383,9 +433,35 @@ function handleMotion(event) {
     $("magnitude").textContent =
         magnitude.toFixed(3);
 
+    // 1次ローパスフィルタ (3 Hz)
+    let filtered = magnitude;
+
+    if (state.filteredMagnitude !== null && state.lastMotionTime > 0) {
+        const dt = Math.max(0.0001, (now - state.lastMotionTime) / 1000);
+        const rc = 1 / (2 * Math.PI * CONFIG.lowpassCutoffHz);
+        const alpha = dt / (rc + dt);
+        filtered = state.filteredMagnitude + alpha * (magnitude - state.filteredMagnitude);
+    }
+
+    state.filteredMagnitude = filtered;
+    state.lastMotionTime = now;
+
+    // ジャイロ記録（直近0.6秒分を保持）
+    state.gyroSamples.push({
+        time: now,
+        value: getGyroMagnitude(event)
+    });
+
+    while (
+        state.gyroSamples.length > 0 &&
+        now - state.gyroSamples[0].time > 600
+    ) {
+        state.gyroSamples.shift();
+    }
+
     state.samples.push({
         time: now,
-        magnitude: magnitude
+        magnitude: filtered
     });
 
     while (
@@ -395,29 +471,49 @@ function handleMotion(event) {
         state.samples.shift();
     }
 
-    if (magnitude < CONFIG.resetThreshold) {
-        state.stepReady = true;
-    }
-
+    // 3点比較によるピーク・谷検出
     if (
-        magnitude > CONFIG.stepThreshold &&
-        state.stepReady &&
-        (
-            state.lastStepTime === 0 ||
-            now - state.lastStepTime >=
-                CONFIG.minStepIntervalMs
-        )
+        state.prevPrevFiltered !== null &&
+        state.prevFiltered !== null
     ) {
+        const a = state.prevPrevFiltered;
+        const b = state.prevFiltered;
+        const c = filtered;
+        const peakTime = state.prevFilteredTime;
 
-        state.stepReady = false;
+        // 谷（バレー）の更新
+        if (b <= a && b < c) {
+            if (state.currentValley === null || b < state.currentValley) {
+                state.currentValley = b;
+            }
+        }
 
-        const previousStepTime =
-            state.lastStepTime;
+        // 山（ピーク）の検出と歩行判定
+        if (b >= a && b > c && state.currentValley !== null) {
+            const amp = b - state.currentValley;
+            const dtMs = state.lastStepTime > 0
+                ? (peakTime - state.lastStepTime)
+                : CONFIG.minStepIntervalMs;
+            const medGyro = getMedianGyro(peakTime);
 
-        state.lastStepTime = now;
+            if (
+                amp >= CONFIG.minStepAmplitude &&
+                amp <= CONFIG.maxStepAmplitude &&
+                dtMs >= CONFIG.minStepIntervalMs &&
+                medGyro <= CONFIG.maxGyroDegPerSec
+            ) {
+                const previousStepTime = state.lastStepTime;
+                state.lastStepTime = peakTime;
+                state.currentValley = null;
 
-        registerStep(now, previousStepTime);
+                registerStep(peakTime, previousStepTime);
+            }
+        }
     }
+
+    state.prevPrevFiltered = state.prevFiltered;
+    state.prevFiltered = filtered;
+    state.prevFilteredTime = now;
 }
 
 

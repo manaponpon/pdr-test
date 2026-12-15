@@ -1,0 +1,6 @@
+﻿detected_steps,gt_steps,TP,FP,FN,precision,recall,F1,false_steps_per_min,estimated_distance_m,ground_truth_distance_m,distance_abs_error_m,distance_relative_error_pct,step_length_MAE_m,step_length_RMSE_m,n_step_lengths_compared,file,method,data_source,height_cm,phone_posture
+13,,,,,,,,,8.18820582866828,,,,,,0,changing_10m.csv,A_current_fixed,real_iphone,165.0,chest_front_two_hand
+9,,,,,,,,,5.502509032280955,,,,,,0,changing_10m.csv,B_filtered_fixed,real_iphone,165.0,chest_front_two_hand
+23,,,,,,,,,12.54810534226048,,,,,,0,changing_10m.csv,C_peak_valley,real_iphone,165.0,chest_front_two_hand
+22,,,,,,,,,11.969988727705678,,,,,,0,changing_10m.csv,D_adaptive_PV,real_iphone,165.0,chest_front_two_hand
+22,,,,,,,,,11.969988727705678,,,,,,0,changing_10m.csv,E_adaptive_PV_stride,real_iphone,165.0,chest_front_two_hand
