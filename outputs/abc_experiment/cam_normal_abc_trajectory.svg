@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520">
+<rect width="100%" height="100%" fill="white"/>
+<text x="500.0" y="28" text-anchor="middle" font-size="20" font-family="sans-serif">cam_normal: A (PDR) vs C (PDR+Camera Fusion)</text>
+<line x1="80" y1="450.0" x2="975" y2="450.0" stroke="#ddd"/>
+<text x="72" y="454.0" text-anchor="end" font-size="12" font-family="sans-serif">-0.77</text>
+<line x1="80" y1="371.0" x2="975" y2="371.0" stroke="#ddd"/>
+<text x="72" y="375.0" text-anchor="end" font-size="12" font-family="sans-serif">1.46</text>
+<line x1="80" y1="292.0" x2="975" y2="292.0" stroke="#ddd"/>
+<text x="72" y="296.0" text-anchor="end" font-size="12" font-family="sans-serif">3.69</text>
+<line x1="80" y1="213.0" x2="975" y2="213.0" stroke="#ddd"/>
+<text x="72" y="217.0" text-anchor="end" font-size="12" font-family="sans-serif">5.92</text>
+<line x1="80" y1="134.0" x2="975" y2="134.0" stroke="#ddd"/>
+<text x="72" y="138.0" text-anchor="end" font-size="12" font-family="sans-serif">8.15</text>
+<line x1="80" y1="55.0" x2="975" y2="55.0" stroke="#ddd"/>
+<text x="72" y="59.0" text-anchor="end" font-size="12" font-family="sans-serif">10.39</text>
+<line x1="80" y1="55" x2="80" y2="450" stroke="#333"/>
+<line x1="80" y1="450" x2="975" y2="450" stroke="#333"/>
+<text x="500.0" y="502" text-anchor="middle" font-size="14" font-family="sans-serif">X (m)</text>
+<text x="18" y="260.0" transform="rotate(-90 18 260.0)" text-anchor="middle" font-size="14" font-family="sans-serif">Y (m)</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="693.6,422.8 567.6,404.4 495.5,384.5 352.5,363.7 413.6,342.1 414.7,320.5 489.1,298.4 261.5,276.4 311.3,253.9 136.6,232.1 213.2,210.2 220.8,188.6 389.8,167.5 567.6,145.8 805.6,124.2 975.0,102.6 922.1,82.3"/>
+<line x1="770" y1="42" x2="792" y2="42" stroke="#2563eb" stroke-width="3"/>
+<text x="798" y="46" font-size="12" font-family="sans-serif">A: PDR only</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="693.6,422.8 621.7,404.4 540.6,384.5 418.5,363.7 371.8,342.1 352.2,320.5 350.1,298.4 265.0,276.3 210.4,253.9 156.9,232.0 80.0,210.1 109.3,188.5 200.6,167.4 466.3,145.7 627.1,124.1 706.4,102.5 719.4,82.2"/>
+<line x1="770" y1="60" x2="792" y2="60" stroke="#dc2626" stroke-width="3"/>
+<text x="798" y="64" font-size="12" font-family="sans-serif">C: PDR+Camera</text>
+</svg>

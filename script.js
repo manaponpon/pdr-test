@@ -66,6 +66,9 @@ const state = {
 
     stepCount: 0,
     heading: 0,
+    compassHeading: null,
+    fusedHeading: null,
+    lastGyroTime: 0,
 
     lastStepTime: 0,
     filteredMagnitude: null,
@@ -275,6 +278,9 @@ function resetTrial(clearQueue = true) {
 
     state.stepCount = 0;
     state.heading = 0;
+    state.compassHeading = null;
+    state.fusedHeading = null;
+    state.lastGyroTime = 0;
 
     state.lastStepTime = 0;
     state.filteredMagnitude = null;
@@ -347,10 +353,14 @@ function handleOrientation(event) {
 
     if (heading === null) return;
 
-    state.heading = (heading + 360) % 360;
+    const comp = (heading + 360) % 360;
+    state.compassHeading = comp;
 
-    $("heading").textContent =
-        state.heading.toFixed(1) + "°";
+    if (state.fusedHeading === null) {
+        state.fusedHeading = comp;
+        state.heading = comp;
+        $("heading").textContent = state.heading.toFixed(1) + "°";
+    }
 }
 
 
@@ -451,6 +461,22 @@ function handleMotion(event) {
         time: now,
         value: getGyroMagnitude(event)
     });
+
+    // 相補フィルタによる方位の安定化（ジャイロbeta + コンパス）
+    const g = event.rotationRate;
+    if (g && Number.isFinite(g.beta) && state.lastGyroTime > 0 && state.fusedHeading !== null) {
+        const dtGyro = Math.max(0.0001, (now - state.lastGyroTime) / 1000);
+        const pred = state.fusedHeading - g.beta * dtGyro;
+        if (state.compassHeading !== null) {
+            const diff = ((state.compassHeading - pred + 540) % 360) - 180;
+            state.fusedHeading = (pred + 0.15 * diff + 360) % 360;
+        } else {
+            state.fusedHeading = (pred + 360) % 360;
+        }
+        state.heading = state.fusedHeading;
+        $("heading").textContent = state.heading.toFixed(1) + "°";
+    }
+    state.lastGyroTime = now;
 
     while (
         state.gyroSamples.length > 0 &&

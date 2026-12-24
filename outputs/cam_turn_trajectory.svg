@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520">
+<rect width="100%" height="100%" fill="white"/>
+<text x="500.0" y="28" text-anchor="middle" font-size="20" font-family="sans-serif">cam_turn: PDR (Compass) vs Gyro/Camera Trajectory</text>
+<line x1="80" y1="450.0" x2="975" y2="450.0" stroke="#ddd"/>
+<text x="72" y="454.0" text-anchor="end" font-size="12" font-family="sans-serif">-0.68</text>
+<line x1="80" y1="371.0" x2="975" y2="371.0" stroke="#ddd"/>
+<text x="72" y="375.0" text-anchor="end" font-size="12" font-family="sans-serif">1.29</text>
+<line x1="80" y1="292.0" x2="975" y2="292.0" stroke="#ddd"/>
+<text x="72" y="296.0" text-anchor="end" font-size="12" font-family="sans-serif">3.25</text>
+<line x1="80" y1="213.0" x2="975" y2="213.0" stroke="#ddd"/>
+<text x="72" y="217.0" text-anchor="end" font-size="12" font-family="sans-serif">5.21</text>
+<line x1="80" y1="134.0" x2="975" y2="134.0" stroke="#ddd"/>
+<text x="72" y="138.0" text-anchor="end" font-size="12" font-family="sans-serif">7.18</text>
+<line x1="80" y1="55.0" x2="975" y2="55.0" stroke="#ddd"/>
+<text x="72" y="59.0" text-anchor="end" font-size="12" font-family="sans-serif">9.14</text>
+<line x1="80" y1="55" x2="80" y2="450" stroke="#333"/>
+<line x1="80" y1="450" x2="975" y2="450" stroke="#333"/>
+<text x="500.0" y="502" text-anchor="middle" font-size="14" font-family="sans-serif">X (m)</text>
+<text x="18" y="260.0" transform="rotate(-90 18 260.0)" text-anchor="middle" font-size="14" font-family="sans-serif">Y (m)</text>
+<polyline fill="none" stroke="#2563eb" stroke-width="2" points="147.7,422.8 143.4,402.4 141.8,376.0 134.1,349.0 136.0,320.6 120.0,292.4 116.6,264.7 101.4,236.6 94.7,208.1 86.4,180.7 82.1,152.0 80.0,123.4 104.4,95.6 208.4,93.1 314.8,92.3 418.4,90.3 524.4,89.4 629.0,87.5 739.0,86.6 844.9,84.7 946.7,84.9"/>
+<line x1="770" y1="42" x2="792" y2="42" stroke="#2563eb" stroke-width="3"/>
+<text x="798" y="46" font-size="12" font-family="sans-serif">PDR (Compass)</text>
+<polyline fill="none" stroke="#dc2626" stroke-width="2" points="147.7,422.8 145.1,402.4 143.0,376.0 139.9,348.9 140.7,320.5 130.4,292.2 126.7,264.4 119.2,236.2 112.9,207.7 110.9,180.2 106.7,151.4 109.1,122.8 132.8,95.0 236.9,92.6 343.2,91.1 446.8,89.3 552.6,87.6 657.3,85.9 767.1,84.0 873.2,83.0 975.0,82.2"/>
+<line x1="770" y1="60" x2="792" y2="60" stroke="#dc2626" stroke-width="3"/>
+<text x="798" y="64" font-size="12" font-family="sans-serif">Gyro/Camera</text>
+</svg>

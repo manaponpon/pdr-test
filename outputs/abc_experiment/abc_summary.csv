@@ -1,0 +1,13 @@
+﻿trial,method,steps,distance_m,end_x_m,end_y_m,avg_tracking_success,avg_camera_conf
+cam_normal,A_PDR_only,16,9.62,0.037,9.613,0.993,0.815
+cam_normal,B_PDR_CamState,16,9.62,0.037,9.613,0.993,0.815
+cam_normal,C_PDR_CamFusion,16,9.62,0.004,9.616,0.993,0.815
+cam_turn,A_PDR_only,20,13.611,5.153,8.396,0.9646,0.674
+cam_turn,B_PDR_CamState,20,13.611,5.153,8.396,0.9646,0.674
+cam_turn,C_PDR_CamFusion,20,13.611,5.171,8.45,0.9646,0.674
+cam_rotate_only,A_PDR_only,0,0,0.0,0.0,0.8591,0.499
+cam_rotate_only,B_PDR_CamState,0,0,0.0,0.0,0.8591,0.499
+cam_rotate_only,C_PDR_CamFusion,0,0,0.0,0.0,0.8591,0.499
+cam_shake_only,A_PDR_only,1,0.539,-0.471,-0.262,0.997,0.706
+cam_shake_only,B_PDR_CamState,1,0.539,-0.471,-0.262,0.997,0.706
+cam_shake_only,C_PDR_CamFusion,1,0.539,-0.288,0.455,0.997,0.706
