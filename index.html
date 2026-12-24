@@ -124,6 +124,8 @@
     <p class="note">
         スマートフォンを胸の前で固定して計測してください。
     </p>
+    <video id="camVideo" autoplay muted playsinline style="display:none;"></video>
+    <canvas id="camCanvas" width="160" height="120" style="width:160px; height:120px; margin-top:8px; border-radius:6px;"></canvas>
 </div>
 
 <div class="panel">
@@ -169,6 +171,11 @@
         <div class="sensor-item">
             最も近い壁まで<br>
             <strong id="wallDistance">1.50</strong> m
+        </div>
+
+        <div class="sensor-item">
+            カメラ状態 / 信頼度<br>
+            <strong id="cameraStatus">待機中</strong>
         </div>
 
     </div>

@@ -69,6 +69,16 @@ const state = {
     compassHeading: null,
     fusedHeading: null,
     lastGyroTime: 0,
+    lastGyroBeta: 0,
+
+    cameraStream: null,
+    cameraTimer: null,
+    cameraActive: false,
+    cameraConfidence: 0,
+    cameraState: "pdr_only",
+    prevCamGray: null,
+    prevCamPoints: [],
+    lastCamTime: 0,
 
     lastStepTime: 0,
     filteredMagnitude: null,
@@ -235,6 +245,8 @@ async function startSensor() {
 
     $("status").textContent = "計測中";
 
+    await startCamera();
+
     speakGuide(
         "計測を開始します。周囲に注意して歩いてください。"
     );
@@ -264,6 +276,8 @@ function stopSensor() {
     $("startButton").disabled = false;
     $("stopButton").disabled = true;
 
+    stopCamera();
+
     $("status").textContent = "計測停止";
 }
 
@@ -281,6 +295,14 @@ function resetTrial(clearQueue = true) {
     state.compassHeading = null;
     state.fusedHeading = null;
     state.lastGyroTime = 0;
+    state.lastGyroBeta = 0;
+    state.cameraConfidence = 0;
+    state.cameraState = "pdr_only";
+    state.prevCamGray = null;
+    state.prevCamPoints = [];
+    state.lastCamTime = 0;
+
+    $("cameraStatus").textContent = "待機中";
 
     state.lastStepTime = 0;
     state.filteredMagnitude = null;
@@ -462,14 +484,19 @@ function handleMotion(event) {
         value: getGyroMagnitude(event)
     });
 
-    // 相補フィルタによる方位の安定化（ジャイロbeta + コンパス）
+    // 相補フィルタによる方位の安定化（ジャイロbeta + コンパス、カメラ信頼度で重み調整）
     const g = event.rotationRate;
+    if (g && Number.isFinite(g.beta)) {
+        state.lastGyroBeta = g.beta;
+    }
     if (g && Number.isFinite(g.beta) && state.lastGyroTime > 0 && state.fusedHeading !== null) {
         const dtGyro = Math.max(0.0001, (now - state.lastGyroTime) / 1000);
         const pred = state.fusedHeading - g.beta * dtGyro;
+        const conf = state.cameraActive ? state.cameraConfidence : 0;
+        const alpha = 0.50 + 0.35 * Math.max(0, Math.min(1, conf));
         if (state.compassHeading !== null) {
             const diff = ((state.compassHeading - pred + 540) % 360) - 180;
-            state.fusedHeading = (pred + 0.15 * diff + 360) % 360;
+            state.fusedHeading = (pred + (1 - alpha) * diff + 360) % 360;
         } else {
             state.fusedHeading = (pred + 360) % 360;
         }
@@ -528,11 +555,20 @@ function handleMotion(event) {
                 dtMs >= CONFIG.minStepIntervalMs &&
                 medGyro <= CONFIG.maxGyroDegPerSec
             ) {
-                const previousStepTime = state.lastStepTime;
-                state.lastStepTime = peakTime;
-                state.currentValley = null;
+                // カメラの信頼度が高く、かつ静止判定のときは誤検出として除外
+                if (
+                    state.cameraActive &&
+                    state.cameraConfidence >= 0.4 &&
+                    state.cameraState === "stationary"
+                ) {
+                    state.currentValley = null;
+                } else {
+                    const previousStepTime = state.lastStepTime;
+                    state.lastStepTime = peakTime;
+                    state.currentValley = null;
 
-                registerStep(peakTime, previousStepTime);
+                    registerStep(peakTime, previousStepTime);
+                }
             }
         }
     }
@@ -1174,3 +1210,245 @@ $("wallDistance").textContent =
     nearestWallDistance(0, 0).toFixed(2);
 
 drawMap();
+
+
+// ========================================
+// 22. カメラ特徴点追跡・回転除去（軽量版）
+// ========================================
+
+async function startCamera() {
+
+    const video = $("camVideo");
+    if (!video || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        state.cameraActive = false;
+        $("cameraStatus").textContent = "PDRのみ";
+        return;
+    }
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: { ideal: "environment" },
+                width: { ideal: 320 },
+                height: { ideal: 240 },
+                frameRate: { ideal: 15 }
+            },
+            audio: false
+        });
+
+        state.cameraStream = stream;
+        video.srcObject = stream;
+        await video.play();
+
+        state.cameraActive = true;
+        state.prevCamGray = null;
+        state.prevCamPoints = [];
+        state.lastCamTime = performance.now();
+
+        if (state.cameraTimer) clearInterval(state.cameraTimer);
+        state.cameraTimer = setInterval(processCameraFrame, 66);
+        $("cameraStatus").textContent = "起動中";
+
+    } catch (err) {
+        console.warn("Camera unavailable, fallback to PDR only:", err);
+        state.cameraActive = false;
+        $("cameraStatus").textContent = "PDRのみ";
+    }
+}
+
+function stopCamera() {
+
+    if (state.cameraTimer) {
+        clearInterval(state.cameraTimer);
+        state.cameraTimer = null;
+    }
+
+    if (state.cameraStream) {
+        state.cameraStream.getTracks().forEach(t => t.stop());
+        state.cameraStream = null;
+    }
+
+    state.cameraActive = false;
+}
+
+function extractGridCorners(gray, w, h) {
+    const pts = [];
+    const cols = 6;
+    const rows = 4;
+    const cellW = Math.floor(w / cols);
+    const cellH = Math.floor(h / rows);
+    const margin = 8;
+
+    for (let gy = 0; gy < rows; gy++) {
+        for (let gx = 0; gx < cols; gx++) {
+            let bestScore = 0;
+            let bestX = -1;
+            let bestY = -1;
+
+            const x0 = Math.max(margin, gx * cellW + 2);
+            const x1 = Math.min(w - margin, (gx + 1) * cellW - 2);
+            const y0 = Math.max(margin, gy * cellH + 2);
+            const y1 = Math.min(h - margin, (gy + 1) * cellH - 2);
+
+            for (let y = y0; y < y1; y += 2) {
+                for (let x = x0; x < x1; x += 2) {
+                    const idx = y * w + x;
+                    const ix = Math.abs(gray[idx + 1] - gray[idx - 1]);
+                    const iy = Math.abs(gray[idx + w] - gray[idx - w]);
+                    const score = Math.min(ix, iy);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestX = x;
+                        bestY = y;
+                    }
+                }
+            }
+
+            if (bestScore >= 12 && bestX >= 0) {
+                pts.push({ x: bestX, y: bestY });
+            }
+        }
+    }
+    return pts;
+}
+
+function processCameraFrame() {
+
+    if (!state.running || !state.cameraActive) return;
+
+    const video = $("camVideo");
+    const canvas = $("camCanvas");
+    if (!video || !canvas || video.readyState < 2) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    ctx.drawImage(video, 0, 0, w, h);
+    const imgData = ctx.getImageData(0, 0, w, h).data;
+
+    const gray = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
+        gray[p] = (imgData[i] * 77 + imgData[i + 1] * 150 + imgData[i + 2] * 29) >> 8;
+    }
+
+    const now = performance.now();
+    const dtSec = Math.max(0.01, (now - state.lastCamTime) / 1000);
+    state.lastCamTime = now;
+
+    if (!state.prevCamGray || state.prevCamPoints.length < 8) {
+        state.prevCamGray = gray;
+        state.prevCamPoints = extractGridCorners(gray, w, h);
+        return;
+    }
+
+    const prev = state.prevCamGray;
+    const trackedPts = [];
+    const dxs = [];
+    const dys = [];
+    const patchR = 3;
+    const searchR = 7;
+
+    for (const pt of state.prevCamPoints) {
+        let bestSad = Infinity;
+        let bestDx = 0;
+        let bestDy = 0;
+
+        for (let sy = -searchR; sy <= searchR; sy++) {
+            for (let sx = -searchR; sx <= searchR; sx++) {
+                const nx = pt.x + sx;
+                const ny = pt.y + sy;
+                if (nx < patchR || nx >= w - patchR || ny < patchR || ny >= h - patchR) continue;
+
+                let sad = 0;
+                for (let py = -patchR; py <= patchR; py++) {
+                    const pRow = (pt.y + py) * w + pt.x;
+                    const cRow = (ny + py) * w + nx;
+                    for (let px = -patchR; px <= patchR; px++) {
+                        sad += Math.abs(prev[pRow + px] - gray[cRow + px]);
+                    }
+                }
+                if (sad < bestSad) {
+                    bestSad = sad;
+                    bestDx = sx;
+                    bestDy = sy;
+                }
+            }
+        }
+
+        if (bestSad < 49 * 25) {
+            const nx = pt.x + bestDx;
+            const ny = pt.y + bestDy;
+            trackedPts.push({ x: nx, y: ny });
+            dxs.push(bestDx);
+            dys.push(bestDy);
+
+            ctx.strokeStyle = "#ef4444";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(pt.x, pt.y);
+            ctx.lineTo(nx, ny);
+            ctx.stroke();
+
+            ctx.fillStyle = "#22c55e";
+            ctx.beginPath();
+            ctx.arc(nx, ny, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    const detected = state.prevCamPoints.length;
+    const tracked = trackedPts.length;
+    const succRate = detected > 0 ? tracked / detected : 0;
+
+    let conf = 0;
+    let camState = "low_conf";
+
+    if (tracked >= 4) {
+        dxs.sort((a, b) => a - b);
+        dys.sort((a, b) => a - b);
+        const mid = Math.floor(tracked / 2);
+        const medDx = dxs[mid];
+        const medDy = dys[mid];
+
+        // ばらつき（簡易標準偏差）
+        let varSum = 0;
+        for (let i = 0; i < tracked; i++) {
+            const ex = dxs[i] - medDx;
+            const ey = dys[i] - medDy;
+            varSum += ex * ex + ey * ey;
+        }
+        const flowStd = Math.sqrt(varSum / tracked);
+        const stability = 1 / (1 + flowStd / 3.0);
+        conf = succRate * stability;
+
+        // ジャイロによる回転除去（160px幅, 水平画角65°換算）
+        const fPx = w / (2 * Math.tan((65 * Math.PI / 180) / 2));
+        const rotDx = fPx * (state.lastGyroBeta * Math.PI / 180) * dtSec;
+        const transDx = medDx - rotDx;
+        const transMag = Math.hypot(transDx, medDy);
+
+        if (Math.abs(state.lastGyroBeta) > 35) {
+            camState = "turning";
+        } else if (transMag < 0.7) {
+            camState = "stationary";
+        } else {
+            camState = "moving";
+        }
+    }
+
+    state.cameraConfidence = conf;
+    state.cameraState = camState;
+
+    const labelMap = {
+        moving: "移動",
+        stationary: "静止",
+        turning: "回転",
+        low_conf: "低信頼"
+    };
+    $("cameraStatus").textContent =
+        (labelMap[camState] || camState) + " (" + Math.round(conf * 100) + "%)";
+
+    state.prevCamGray = gray;
+    state.prevCamPoints = trackedPts.length >= 10 ? trackedPts : extractGridCorners(gray, w, h);
+}
