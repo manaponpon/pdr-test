@@ -566,44 +566,35 @@ function handleMotion(event) {
                 dtMs >= CONFIG.minStepIntervalMs &&
                 medGyro <= CONFIG.maxGyroDegPerSec
             ) {
-                // カメラの信頼度が高く、かつ静止判定のときは誤検出として除外
-                if (
-                    state.cameraActive &&
-                    state.cameraConfidence >= 0.4 &&
-                    state.cameraState === "stationary"
-                ) {
-                    state.currentValley = null;
-                } else {
-                    // 連続歩行判定（2歩ルール：1.6秒以上空いたら歩行開始待ちに戻す）
-                    const refTime = state.walkingConfirmed ? state.lastStepTime : state.pendingStepTime;
-                    if (refTime > 0 && peakTime - refTime > 1600) {
-                        state.walkingConfirmed = false;
-                        state.pendingStepTime = 0;
-                    }
+                // 連続歩行判定（2歩ルール：1.6秒以上空いたら歩行開始待ちに戻す）
+                const refTime = state.walkingConfirmed ? state.lastStepTime : state.pendingStepTime;
+                if (refTime > 0 && peakTime - refTime > 1600) {
+                    state.walkingConfirmed = false;
+                    state.pendingStepTime = 0;
+                }
 
-                    if (!state.walkingConfirmed) {
-                        if (state.pendingStepTime === 0) {
-                            state.pendingStepTime = peakTime;
-                            state.currentValley = null;
-                        } else {
-                            // 2歩目が1.6秒以内に来たら歩行開始と確定し、1歩目と2歩目を登録
-                            state.walkingConfirmed = true;
-                            const firstStepTime = state.pendingStepTime;
-                            state.pendingStepTime = 0;
-                            const prevBeforeFirst = state.lastStepTime;
-                            state.lastStepTime = firstStepTime;
-                            registerStep(firstStepTime, prevBeforeFirst);
-                            state.lastStepTime = peakTime;
-                            registerStep(peakTime, firstStepTime);
-                            state.currentValley = null;
-                        }
-                    } else {
-                        const previousStepTime = state.lastStepTime;
-                        state.lastStepTime = peakTime;
+                if (!state.walkingConfirmed) {
+                    if (state.pendingStepTime === 0) {
+                        state.pendingStepTime = peakTime;
                         state.currentValley = null;
-
-                        registerStep(peakTime, previousStepTime);
+                    } else {
+                        // 2歩目が1.6秒以内に来たら歩行開始と確定し、1歩目と2歩目を登録
+                        state.walkingConfirmed = true;
+                        const firstStepTime = state.pendingStepTime;
+                        state.pendingStepTime = 0;
+                        const prevBeforeFirst = state.lastStepTime;
+                        state.lastStepTime = firstStepTime;
+                        registerStep(firstStepTime, prevBeforeFirst);
+                        state.lastStepTime = peakTime;
+                        registerStep(peakTime, firstStepTime);
+                        state.currentValley = null;
                     }
+                } else {
+                    const previousStepTime = state.lastStepTime;
+                    state.lastStepTime = peakTime;
+                    state.currentValley = null;
+
+                    registerStep(peakTime, previousStepTime);
                 }
             }
         }
