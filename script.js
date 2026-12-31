@@ -79,8 +79,12 @@ const state = {
     prevCamGray: null,
     prevCamPoints: [],
     lastCamTime: 0,
+    camFlowHistory: [],
+    cameraStraightLock: false,
 
     lastStepTime: 0,
+    pendingStepTime: 0,
+    walkingConfirmed: false,
     filteredMagnitude: null,
     lastMotionTime: 0,
     prevFiltered: null,
@@ -301,10 +305,14 @@ function resetTrial(clearQueue = true) {
     state.prevCamGray = null;
     state.prevCamPoints = [];
     state.lastCamTime = 0;
+    state.camFlowHistory = [];
+    state.cameraStraightLock = false;
 
     $("cameraStatus").textContent = "待機中";
 
     state.lastStepTime = 0;
+    state.pendingStepTime = 0;
+    state.walkingConfirmed = false;
     state.filteredMagnitude = null;
     state.lastMotionTime = 0;
     state.prevFiltered = null;
@@ -493,7 +501,10 @@ function handleMotion(event) {
         const dtGyro = Math.max(0.0001, (now - state.lastGyroTime) / 1000);
         const pred = state.fusedHeading - g.beta * dtGyro;
         const conf = state.cameraActive ? state.cameraConfidence : 0;
-        const alpha = 0.50 + 0.35 * Math.max(0, Math.min(1, conf));
+        let alpha = 0.50 + 0.35 * Math.max(0, Math.min(1, conf));
+        if (state.cameraActive && state.cameraStraightLock) {
+            alpha = 0.95;
+        }
         if (state.compassHeading !== null) {
             const diff = ((state.compassHeading - pred + 540) % 360) - 180;
             state.fusedHeading = (pred + (1 - alpha) * diff + 360) % 360;
@@ -563,11 +574,36 @@ function handleMotion(event) {
                 ) {
                     state.currentValley = null;
                 } else {
-                    const previousStepTime = state.lastStepTime;
-                    state.lastStepTime = peakTime;
-                    state.currentValley = null;
+                    // 連続歩行判定（2歩ルール：1.6秒以上空いたら歩行開始待ちに戻す）
+                    const refTime = state.walkingConfirmed ? state.lastStepTime : state.pendingStepTime;
+                    if (refTime > 0 && peakTime - refTime > 1600) {
+                        state.walkingConfirmed = false;
+                        state.pendingStepTime = 0;
+                    }
 
-                    registerStep(peakTime, previousStepTime);
+                    if (!state.walkingConfirmed) {
+                        if (state.pendingStepTime === 0) {
+                            state.pendingStepTime = peakTime;
+                            state.currentValley = null;
+                        } else {
+                            // 2歩目が1.6秒以内に来たら歩行開始と確定し、1歩目と2歩目を登録
+                            state.walkingConfirmed = true;
+                            const firstStepTime = state.pendingStepTime;
+                            state.pendingStepTime = 0;
+                            const prevBeforeFirst = state.lastStepTime;
+                            state.lastStepTime = firstStepTime;
+                            registerStep(firstStepTime, prevBeforeFirst);
+                            state.lastStepTime = peakTime;
+                            registerStep(peakTime, firstStepTime);
+                            state.currentValley = null;
+                        }
+                    } else {
+                        const previousStepTime = state.lastStepTime;
+                        state.lastStepTime = peakTime;
+                        state.currentValley = null;
+
+                        registerStep(peakTime, previousStepTime);
+                    }
                 }
             }
         }
@@ -1428,13 +1464,34 @@ function processCameraFrame() {
         const transDx = medDx - rotDx;
         const transMag = Math.hypot(transDx, medDy);
 
+        // 直近0.6秒の移動履歴で「往復揺れ（行ったり来たり）」を判定
+        state.camFlowHistory.push({ time: now, dx: transDx, dy: medDy, mag: transMag });
+        while (state.camFlowHistory.length > 0 && now - state.camFlowHistory[0].time > 600) {
+            state.camFlowHistory.shift();
+        }
+        let sumDx = 0, sumDy = 0, sumMag = 0;
+        for (const f of state.camFlowHistory) {
+            sumDx += f.dx;
+            sumDy += f.dy;
+            sumMag += f.mag;
+        }
+        const nHist = state.camFlowHistory.length;
+        const netMag = nHist > 0 ? Math.hypot(sumDx, sumDy) / nHist : transMag;
+        const avgMag = nHist > 0 ? sumMag / nHist : transMag;
+        const isOscillating = nHist >= 4 && avgMag > 0.5 && netMag < avgMag * 0.35;
+
         if (Math.abs(state.lastGyroBeta) > 35) {
             camState = "turning";
-        } else if (transMag < 0.7) {
+            state.cameraStraightLock = false;
+        } else if (transMag < 0.7 || isOscillating) {
             camState = "stationary";
+            state.cameraStraightLock = false;
         } else {
             camState = "moving";
+            state.cameraStraightLock = conf >= 0.45 && Math.abs(transDx) < 1.0 && Math.abs(state.lastGyroBeta) < 8;
         }
+    } else {
+        state.cameraStraightLock = false;
     }
 
     state.cameraConfidence = conf;
