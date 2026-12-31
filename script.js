@@ -14,9 +14,9 @@ const CONFIG = {
 
     // 歩数検出（3Hzローパスフィルタ＋ピーク・谷＋ジャイロ除外）
     lowpassCutoffHz: 3.0,
-    minStepAmplitude: 0.45,
+    minStepAmplitude: 0.35,
     maxStepAmplitude: 8.0,
-    minStepIntervalMs: 420,
+    minStepIntervalMs: 380,
     maxGyroDegPerSec: 35.0,
 
     // 音声案内
@@ -566,36 +566,11 @@ function handleMotion(event) {
                 dtMs >= CONFIG.minStepIntervalMs &&
                 medGyro <= CONFIG.maxGyroDegPerSec
             ) {
-                // 連続歩行判定（2歩ルール：1.6秒以上空いたら歩行開始待ちに戻す）
-                const refTime = state.walkingConfirmed ? state.lastStepTime : state.pendingStepTime;
-                if (refTime > 0 && peakTime - refTime > 1600) {
-                    state.walkingConfirmed = false;
-                    state.pendingStepTime = 0;
-                }
+                const previousStepTime = state.lastStepTime;
+                state.lastStepTime = peakTime;
+                state.currentValley = null;
 
-                if (!state.walkingConfirmed) {
-                    if (state.pendingStepTime === 0) {
-                        state.pendingStepTime = peakTime;
-                        state.currentValley = null;
-                    } else {
-                        // 2歩目が1.6秒以内に来たら歩行開始と確定し、1歩目と2歩目を登録
-                        state.walkingConfirmed = true;
-                        const firstStepTime = state.pendingStepTime;
-                        state.pendingStepTime = 0;
-                        const prevBeforeFirst = state.lastStepTime;
-                        state.lastStepTime = firstStepTime;
-                        registerStep(firstStepTime, prevBeforeFirst);
-                        state.lastStepTime = peakTime;
-                        registerStep(peakTime, firstStepTime);
-                        state.currentValley = null;
-                    }
-                } else {
-                    const previousStepTime = state.lastStepTime;
-                    state.lastStepTime = peakTime;
-                    state.currentValley = null;
-
-                    registerStep(peakTime, previousStepTime);
-                }
+                registerStep(peakTime, previousStepTime);
             }
         }
     }
@@ -1273,7 +1248,7 @@ async function startCamera() {
         state.lastCamTime = performance.now();
 
         if (state.cameraTimer) clearInterval(state.cameraTimer);
-        state.cameraTimer = setInterval(processCameraFrame, 66);
+        state.cameraTimer = setInterval(processCameraFrame, 120);
         $("cameraStatus").textContent = "起動中";
 
     } catch (err) {
@@ -1300,11 +1275,11 @@ function stopCamera() {
 
 function extractGridCorners(gray, w, h) {
     const pts = [];
-    const cols = 6;
-    const rows = 4;
+    const cols = 4;
+    const rows = 3;
     const cellW = Math.floor(w / cols);
     const cellH = Math.floor(h / rows);
-    const margin = 8;
+    const margin = 5;
 
     for (let gy = 0; gy < rows; gy++) {
         for (let gx = 0; gx < cols; gx++) {
@@ -1312,10 +1287,10 @@ function extractGridCorners(gray, w, h) {
             let bestX = -1;
             let bestY = -1;
 
-            const x0 = Math.max(margin, gx * cellW + 2);
-            const x1 = Math.min(w - margin, (gx + 1) * cellW - 2);
-            const y0 = Math.max(margin, gy * cellH + 2);
-            const y1 = Math.min(h - margin, (gy + 1) * cellH - 2);
+            const x0 = Math.max(margin, gx * cellW + 1);
+            const x1 = Math.min(w - margin, (gx + 1) * cellW - 1);
+            const y0 = Math.max(margin, gy * cellH + 1);
+            const y1 = Math.min(h - margin, (gy + 1) * cellH - 1);
 
             for (let y = y0; y < y1; y += 2) {
                 for (let x = x0; x < x1; x += 2) {
@@ -1331,7 +1306,7 @@ function extractGridCorners(gray, w, h) {
                 }
             }
 
-            if (bestScore >= 12 && bestX >= 0) {
+            if (bestScore >= 10 && bestX >= 0) {
                 pts.push({ x: bestX, y: bestY });
             }
         }
@@ -1373,8 +1348,8 @@ function processCameraFrame() {
     const trackedPts = [];
     const dxs = [];
     const dys = [];
-    const patchR = 3;
-    const searchR = 7;
+    const patchR = 2;
+    const searchR = 4;
 
     for (const pt of state.prevCamPoints) {
         let bestSad = Infinity;
@@ -1403,7 +1378,7 @@ function processCameraFrame() {
             }
         }
 
-        if (bestSad < 49 * 25) {
+        if (bestSad < 25 * 25) {
             const nx = pt.x + bestDx;
             const ny = pt.y + bestDy;
             trackedPts.push({ x: nx, y: ny });
@@ -1498,5 +1473,5 @@ function processCameraFrame() {
         (labelMap[camState] || camState) + " (" + Math.round(conf * 100) + "%)";
 
     state.prevCamGray = gray;
-    state.prevCamPoints = trackedPts.length >= 10 ? trackedPts : extractGridCorners(gray, w, h);
+    state.prevCamPoints = trackedPts.length >= 6 ? trackedPts : extractGridCorners(gray, w, h);
 }

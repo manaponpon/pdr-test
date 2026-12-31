@@ -111,7 +111,7 @@
 
 <h1>PDR 屋内ナビゲーション</h1>
 <p class="note" style="margin-top: -10px; color: #1976d2; font-weight: bold;">
-    Ver 2026-12-31b（修正版：2歩ルール＋カメラ直進ロック）
+    Ver 2026-12-31c（軽量化版：センサー優先＋カメラ80x60）
 </p>
 
 <div class="panel">
@@ -128,7 +128,7 @@
         スマートフォンを胸の前で固定して計測してください。
     </p>
     <video id="camVideo" autoplay muted playsinline style="display:none;"></video>
-    <canvas id="camCanvas" width="160" height="120" style="width:160px; height:120px; margin-top:8px; border-radius:6px;"></canvas>
+    <canvas id="camCanvas" width="80" height="60" style="width:160px; height:120px; margin-top:8px; border-radius:6px; image-rendering:pixelated;"></canvas>
 </div>
 
 <div class="panel">
