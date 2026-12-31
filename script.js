@@ -14,9 +14,9 @@ const CONFIG = {
 
     // 歩数検出（3Hzローパスフィルタ＋ピーク・谷＋ジャイロ除外）
     lowpassCutoffHz: 3.0,
-    minStepAmplitude: 0.35,
+    minStepAmplitude: 0.45,
     maxStepAmplitude: 8.0,
-    minStepIntervalMs: 380,
+    minStepIntervalMs: 420,
     maxGyroDegPerSec: 35.0,
 
     // 音声案内
@@ -80,6 +80,8 @@ const state = {
     prevCamPoints: [],
     lastCamTime: 0,
     camFlowHistory: [],
+    camOscHistory: [],
+    cameraOscRate: 0,
     cameraStraightLock: false,
 
     lastStepTime: 0,
@@ -306,6 +308,8 @@ function resetTrial(clearQueue = true) {
     state.prevCamPoints = [];
     state.lastCamTime = 0;
     state.camFlowHistory = [];
+    state.camOscHistory = [];
+    state.cameraOscRate = 0;
     state.cameraStraightLock = false;
 
     $("cameraStatus").textContent = "待機中";
@@ -566,11 +570,20 @@ function handleMotion(event) {
                 dtMs >= CONFIG.minStepIntervalMs &&
                 medGyro <= CONFIG.maxGyroDegPerSec
             ) {
-                const previousStepTime = state.lastStepTime;
-                state.lastStepTime = peakTime;
-                state.currentValley = null;
+                // カメラが明らかな往復揺れ（75%以上）を検出しているときだけブロック
+                if (
+                    state.cameraActive &&
+                    state.cameraConfidence >= 0.4 &&
+                    state.cameraOscRate >= 0.75
+                ) {
+                    state.currentValley = null;
+                } else {
+                    const previousStepTime = state.lastStepTime;
+                    state.lastStepTime = peakTime;
+                    state.currentValley = null;
 
-                registerStep(peakTime, previousStepTime);
+                    registerStep(peakTime, previousStepTime);
+                }
             }
         }
     }
@@ -1444,12 +1457,23 @@ function processCameraFrame() {
         const nHist = state.camFlowHistory.length;
         const netMag = nHist > 0 ? Math.hypot(sumDx, sumDy) / nHist : transMag;
         const avgMag = nHist > 0 ? sumMag / nHist : transMag;
-        const isOscillating = nHist >= 4 && avgMag > 0.5 && netMag < avgMag * 0.35;
+        const isOscillating = nHist >= 4 && avgMag > 0.35 && netMag < avgMag * 0.40;
+
+        state.camOscHistory.push({ time: now, osc: isOscillating ? 1 : 0 });
+        while (state.camOscHistory.length > 0 && now - state.camOscHistory[0].time > 1000) {
+            state.camOscHistory.shift();
+        }
+        let oscSum = 0;
+        for (const o of state.camOscHistory) oscSum += o.osc;
+        state.cameraOscRate = state.camOscHistory.length > 0 ? oscSum / state.camOscHistory.length : 0;
 
         if (Math.abs(state.lastGyroBeta) > 35) {
             camState = "turning";
             state.cameraStraightLock = false;
-        } else if (transMag < 0.7 || isOscillating) {
+        } else if (state.cameraOscRate >= 0.75) {
+            camState = "oscillating";
+            state.cameraStraightLock = false;
+        } else if (transMag < 0.7) {
             camState = "stationary";
             state.cameraStraightLock = false;
         } else {
@@ -1466,6 +1490,7 @@ function processCameraFrame() {
     const labelMap = {
         moving: "移動",
         stationary: "静止",
+        oscillating: "往復揺れ",
         turning: "回転",
         low_conf: "低信頼"
     };
